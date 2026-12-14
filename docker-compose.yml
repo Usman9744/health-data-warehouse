@@ -1,0 +1,21 @@
+# Optional: run the warehouse on PostgreSQL instead of SQLite.
+#   docker compose up -d
+#   set DATABASE_URL=postgresql+psycopg://hdw:hdw@localhost:5432/hdw
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: hdw
+      POSTGRES_PASSWORD: hdw   # local development only
+      POSTGRES_DB: hdw
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hdw"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

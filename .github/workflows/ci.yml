@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: [sqlite, postgres]
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hdw
+          POSTGRES_PASSWORD: hdw
+          POSTGRES_DB: hdw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hdw"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        env:
+          DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql+psycopg://hdw:hdw@localhost:5432/hdw' || '' }}
+        run: pytest -v
+
+      - name: Run full pipeline
+        env:
+          DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql+psycopg://hdw:hdw@localhost:5432/hdw' || 'sqlite:///data/warehouse.db' }}
+        run: |
+          python -m hdw.generate --patients 500
+          python -m hdw.etl
